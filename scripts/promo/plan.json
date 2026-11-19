@@ -1,0 +1,16 @@
+[
+  { "card": "c0", "dur": 3.6 },
+  { "src": "raw/portal.mp4",    "ss": 0.8,  "t": 6.0 },
+  { "card": "c1", "dur": 3.4 },
+  { "src": "raw/hall-wide.mp4", "ss": 1.2,  "t": 10.0 },
+  { "card": "c2", "dur": 3.2 },
+  { "src": "raw/hall-cine.mp4", "ss": 34.0, "t": 13.0 },
+  { "src": "raw/hall-wide.mp4", "ss": 44.0, "t": 8.0 },
+  { "card": "c3", "dur": 3.4 },
+  { "src": "raw/pilot.mp4",     "ss": 16.0, "t": 7.5 },
+  { "card": "c4", "dur": 3.4 },
+  { "src": "raw/pilot.mp4",     "ss": 5.5,  "t": 6.5 },
+  { "src": "raw/study.mp4",     "ss": 11.5, "t": 5.0 },
+  { "src": "raw/cases.mp4",     "ss": 2.5,  "t": 6.0 },
+  { "card": "c5", "dur": 4.6 }
+]

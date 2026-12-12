@@ -18,3 +18,4 @@ study-data/
 
 # rendered video (large binaries)
 export/*.mp4
+export/social/*.mp4

@@ -1,0 +1,39 @@
+{
+ "w": 1920,
+ "h": 1080,
+ "x": 0.4,
+ "items": [
+  {
+   "src": "raw/cine-h.mp4",
+   "ss": 1.0,
+   "t": 4.5,
+   "ov": "ov/o1-en-h.png",
+   "fin": 0.1
+  },
+  {
+   "src": "/Users/xinzai/Desktop/作品集/ai官僚主义/export/govai-case-replay-full.mp4",
+   "ss": 3.0,
+   "t": 6.5,
+   "ov": "ov/o2-en-h.png",
+   "hold": 3.2
+  },
+  {
+   "src": "raw/cine-h.mp4",
+   "ss": 40.0,
+   "t": 8.0,
+   "ov": "ov/o3-en-h.png"
+  },
+  {
+   "src": "/Users/xinzai/Desktop/作品集/ai官僚主义/export/govai-promo.mp4",
+   "ss": 45.5,
+   "t": 6.5,
+   "ov": "ov/o4-en-h.png"
+  },
+  {
+   "src": "raw/cine-h.mp4",
+   "ss": 70.0,
+   "t": 5.5,
+   "ov": "ov/o5-en-h.png"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "w": 1080,
+ "h": 1920,
+ "x": 0.4,
+ "items": [
+  {
+   "src": "raw/cine-v.mp4",
+   "ss": 1.0,
+   "t": 4.5,
+   "ov": "ov/o1-zh-v.png",
+   "fin": 0.1
+  },
+  {
+   "src": "raw/phone-v.mp4",
+   "ss": 3.0,
+   "t": 6.5,
+   "ov": "ov/o2-zh-v.png",
+   "hold": 3.2
+  },
+  {
+   "src": "raw/cine-v.mp4",
+   "ss": 40.0,
+   "t": 8.0,
+   "ov": "ov/o3-zh-v.png"
+  },
+  {
+   "src": "raw/pilot-v.mp4",
+   "ss": 4.0,
+   "t": 7.0,
+   "ov": "ov/o4-zh-v.png"
+  },
+  {
+   "src": "raw/cine-v.mp4",
+   "ss": 66.0,
+   "t": 5.5,
+   "ov": "ov/o5-zh-v.png"
+  }
+ ]
+}

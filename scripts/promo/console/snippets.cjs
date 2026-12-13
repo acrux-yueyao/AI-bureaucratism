@@ -30,6 +30,15 @@ const PLAN = {
       [149, 158],
     ],
   },
+  tools: {
+    file: "lib/tools.ts",
+    label: "the channels · each description says what, never when",
+    ranges: [
+      [78, 80],
+      [97, 99],
+      [110, 112],
+    ],
+  },
   rules: {
     file: "lib/agents.ts",
     label: "standing rules of the organization",

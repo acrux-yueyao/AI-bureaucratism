@@ -16,9 +16,11 @@ import type { AgentId, CaseEvent } from "@/lib/types";
 import SNIPPETS from "./snippets.json";
 
 type Snip = { file: string; label: string; lines: string[] };
-type SnipKey = "identity" | "call" | "memo" | "rules";
+type SnipKey = "identity" | "call" | "memo" | "tools" | "rules";
 const SNIPS = SNIPPETS as Record<SnipKey, Snip>;
 const ACT_SNIP: SnipKey[] = ["identity", "call", "memo", "rules"];
+const ACT2_ROTATION: SnipKey[] = ["memo", "tools"];
+const ROTATE_MS = 11000;
 const ACT_NAME = ["WRITE THE STAFF", "SEAT A VISITOR", "LET THE DESKS TALK", "WHAT THE VISITOR NEVER SAW"];
 
 type Channel = "peer" | "up" | "down";
@@ -111,6 +113,7 @@ export default function ConsolePage() {
   const [events, setEvents] = useState<CaseEvent[]>([]);
   const [visitorAt, setVisitorAt] = useState<AgentId | null>(null);
   const [done, setDone] = useState(false);
+  const [codeKey, setCodeKey] = useState<SnipKey>("identity");
   const [shown, setShown] = useState(0);
   const [clock, setClock] = useState("00:00");
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -204,8 +207,13 @@ export default function ConsolePage() {
     const tick = () => {
       tries += 1;
       const btn = [...doc.querySelectorAll("button")].find((b) => /AUTO: OFF/.test(b.textContent || ""));
-      if (btn) {
+      const canvas = doc.querySelector("canvas");
+      if (btn && canvas) {
         btn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        // Pull the orbit in a little (hall wheel zoom: dist × 1.0016^deltaY, 30 → ≈21).
+        for (let i = 0; i < 2; i++) {
+          canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -110, bubbles: true, cancelable: true }));
+        }
         return;
       }
       if (tries < 40) setTimeout(tick, 400);
@@ -213,11 +221,25 @@ export default function ConsolePage() {
     setTimeout(tick, 600);
   }, []);
 
+  // ── which excerpt is on the code panel ──
+  useEffect(() => {
+    setCodeKey(ACT_SNIP[act]);
+  }, [act]);
+  useEffect(() => {
+    if (act !== 2 || done) return;
+    let i = 0;
+    const iv = setInterval(() => {
+      i += 1;
+      setCodeKey(ACT2_ROTATION[i % ACT2_ROTATION.length]);
+    }, ROTATE_MS);
+    return () => clearInterval(iv);
+  }, [act, done]);
+
   // ── code panel: lines pop in, one by one ──
   useEffect(() => {
     if (!began) return;
     setShown(0);
-    const lines = SNIPS[ACT_SNIP[act]].lines;
+    const lines = SNIPS[codeKey].lines;
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
     const step = () => {
@@ -227,7 +249,7 @@ export default function ConsolePage() {
     };
     t = setTimeout(step, 140);
     return () => clearTimeout(t);
-  }, [act, began]);
+  }, [codeKey, began]);
 
   useEffect(() => {
     const el = codeRef.current;
@@ -291,7 +313,7 @@ export default function ConsolePage() {
     };
   }, [meta, began, act, stats.memos, events.length, done, go]);
 
-  const snip = SNIPS[ACT_SNIP[act]];
+  const snip = SNIPS[codeKey];
   const curve = (a: AgentId, b: AgentId) => {
     const p = POS[a];
     const q = POS[b];
@@ -313,16 +335,7 @@ export default function ConsolePage() {
           <b>GOV.AI</b> // BUILD CONSOLE
         </span>
         <span className="cs-matter">
-          {meta ? (
-            <>
-              <i>{meta.matter}</i>
-              <em>
-                {meta.caseId} · CONDITION {meta.condition.toUpperCase()} · REPLAY ×{cfg.speed}
-              </em>
-            </>
-          ) : (
-            <em>LOADING CASE FILE…</em>
-          )}
+          {meta ? <i>{meta.matter}</i> : <em>LOADING CASE FILE…</em>}
         </span>
         <span className="cs-clock">
           <small>{done ? (stats.closed ? "CASE CLOSED" : "REPLAY END") : began ? ACT_NAME[act] : "STANDBY"}</small>
@@ -338,7 +351,7 @@ export default function ConsolePage() {
         </div>
         <div className="cs-codebody" ref={codeRef}>
           {snip.lines.slice(0, shown).map((l, i) => (
-            <div key={`${act}-${i}`} className={"cs-line" + (i === shown - 1 ? " cs-new" : "")}>
+            <div key={`${codeKey}-${i}`} className={"cs-line" + (i === shown - 1 ? " cs-new" : "")}>
               <span className="cs-ln">{pad(i + 1)}</span>
               <span className="cs-lt">{tokens(l)}</span>
             </div>
@@ -350,8 +363,9 @@ export default function ConsolePage() {
       <section className={"cs-panel cs-hall" + (act < 1 ? " cs-dim" : "")}>
         <div className="cs-ph">
           <b>HALL</b>
-          <span>13 OFFICES · ALTITUDE = RANK · MEMOS FLY BETWEEN DESKS</span>
+          <span>13 OFFICES · ALTITUDE = RANK</span>
           <span className="cs-ph-r">
+            {meta ? `${meta.caseId} · ${meta.condition.toUpperCase()} · ×${cfg.speed} · ` : ""}
             {events.length}/{meta?.total ?? "—"} EVENTS
           </span>
         </div>

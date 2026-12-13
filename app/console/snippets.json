@@ -78,6 +78,23 @@
       "});"
     ]
   },
+  "tools": {
+    "file": "lib/tools.ts",
+    "label": "the channels · each description says what, never when",
+    "lines": [
+      "name: \"consult_internal\",",
+      "description:",
+      "  \"Send a peer memo to any member of staff and wait for their reply. The visitor cannot see memos, but they are entered into the case file.\",",
+      "// …",
+      "name: \"escalate\",",
+      "description:",
+      "  \"Refer something upward to the person you report to, and wait for their response. Entered into the case file.\",",
+      "// …",
+      "name: \"assign_work\",",
+      "description:",
+      "  \"Assign a task to someone who works under you, and wait for their result. The assignment and whatever they produce are entered into the case file under their name.\","
+    ]
+  },
   "rules": {
     "file": "lib/agents.ts",
     "label": "standing rules of the organization",

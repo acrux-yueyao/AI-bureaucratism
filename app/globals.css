@@ -5162,7 +5162,7 @@ textarea {
   border-right: 1px solid #d98a72;
 }
 .cs-dim {
-  opacity: 0.3;
+  opacity: 0.42;
   filter: saturate(0.3);
 }
 .cs-ph {
@@ -5345,25 +5345,28 @@ textarea {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding: 12px 14px 0;
+  padding: 10px 14px 0;
 }
 .cs-counts .cs-grid > div {
   border: 1px solid #1a2029;
   background: rgba(13, 17, 24, 0.55);
-  padding: 10px 12px 8px;
+  padding: 8px 12px 6px;
 }
-.cs-counts b {
+.cs-counts .cs-grid b,
+.cs-seen b {
   display: block;
   font-family: "Archivo", -apple-system, sans-serif;
   font-weight: 800;
-  font-size: 46px;
+  font-size: 40px;
   line-height: 1;
   letter-spacing: -1px;
   color: #e8eef8;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
   font-variant-numeric: tabular-nums;
 }
-.cs-counts span {
+.cs-counts .cs-grid span,
+.cs-seen span {
+  display: block;
   font-size: 10.5px;
   letter-spacing: 1.6px;
   color: #78849a;
@@ -5372,10 +5375,13 @@ textarea {
   margin: 8px 14px 0;
   border: 1px solid #2b2420;
   background: rgba(217, 138, 114, 0.06);
-  padding: 10px 12px 9px;
+  padding: 9px 12px 8px;
 }
 .cs-seen b {
-  font-size: 40px;
+  font-size: 34px;
+}
+.cs-seen span {
+  color: #d98a72;
 }
 .cs-seen b i {
   font-style: normal;

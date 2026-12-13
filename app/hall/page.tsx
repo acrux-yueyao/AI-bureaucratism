@@ -74,6 +74,9 @@ export default function HallPage() {
   const replayRef = useRef(false);
   const replayEvents = useRef<CaseEvent[] | null>(null);
   const replayStarted = useRef(false);
+  const replaySpeed = useRef(1);
+  // ?start=wait holds the recording until the embedding page posts {type:"aib-replay-start"}.
+  const [replayArmed, setReplayArmed] = useState(true);
   const [display, setDisplay] = useState<Display | null>(null);
   const displayRef = useRef<Display | null>(null);
   const chanRef = useRef<BroadcastChannel | null>(null);
@@ -117,6 +120,18 @@ export default function HallPage() {
       const meta = REPLAYS.find((r) => r.id === id);
       if (meta) {
         replayRef.current = true;
+        // ?speed=2 plays the recording at twice the pace (used by /console captures).
+        const sp = Number(params.get("speed"));
+        replaySpeed.current = Number.isFinite(sp) && sp > 0 ? Math.min(8, sp) : 1;
+        const embedded = window.parent !== window;
+        if (params.get("start") === "wait" && embedded) {
+          setReplayArmed(false);
+          const onMsg = (ev: MessageEvent) => {
+            if (ev.origin !== window.location.origin) return;
+            if (ev.data && ev.data.type === "aib-replay-start") setReplayArmed(true);
+          };
+          window.addEventListener("message", onMsg);
+        }
         void fetch(`/replays/${id}.json`)
           .then((res) => res.json() as Promise<ReplayFile>)
           .then((data) => {
@@ -131,6 +146,12 @@ export default function HallPage() {
             csRef.current = c;
             setCs(c);
             setReplay({ id, title: meta.title, note: "" });
+            if (embedded) {
+              window.parent.postMessage(
+                { type: "aib-replay", kind: "ready", caseId: data.caseId, matter: data.matter, condition: data.condition, total: data.events.length },
+                window.location.origin
+              );
+            }
           })
           .catch(() => router.replace("/"));
         return;
@@ -282,6 +303,10 @@ export default function HallPage() {
     if (displayRef.current === "kiosk") {
       const m: ExhibitMsg = { t: "event", e };
       chanRef.current?.postMessage(m);
+    }
+    // Embedded replay (e.g. /console): mirror each applied event to the parent page.
+    if (replayRef.current && window.parent !== window) {
+      window.parent.postMessage({ type: "aib-replay", kind: "event", event: e }, window.location.origin);
     }
     if (e.type === "agent_message") setStream(null);
     if (e.type === "internal_memo" || e.type === "internal_reply") {
@@ -551,12 +576,19 @@ export default function HallPage() {
     const evs = replayEvents.current;
     if (!evs) return;
     stopRef.current = false;
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const sp = replaySpeed.current;
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms / sp));
+    const embedded = window.parent !== window;
+    const tell = (msg: Record<string, unknown>) => {
+      if (embedded) window.parent.postMessage({ type: "aib-replay", ...msg }, window.location.origin);
+    };
+    tell({ kind: "start", total: evs.length });
     for (const e of evs) {
       if (stopRef.current) return;
       switch (e.type) {
         case "user_message": {
           goTo(e.agentId);
+          tell({ kind: "goto", agentId: e.agentId });
           await wait(1000);
           if (stopRef.current) return;
           applyEvent(e);
@@ -627,14 +659,15 @@ export default function HallPage() {
     setStream(null);
     setStatusMap({});
     setReplay((r) => (r ? { ...r, note: "Replay finished." } : r));
+    tell({ kind: "done" });
   }, [applyEvent, goTo]);
 
   useEffect(() => {
-    if (replay && !replayStarted.current && cs) {
+    if (replay && replayArmed && !replayStarted.current && cs) {
       replayStarted.current = true;
       void runReplay();
     }
-  }, [replay, cs, runReplay]);
+  }, [replay, replayArmed, cs, runReplay]);
 
   // ── exhibition split: kiosk (laptop, chat only) ⇄ stage (projector, hall only) ──
   const beamNow: "up" | "down" | null = stream ? "down" : sending ? "up" : null;

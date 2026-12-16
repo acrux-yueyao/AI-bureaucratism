@@ -5,7 +5,7 @@
 // iframe (zero API calls) and mirrors each applied event up to this page,
 // which drives the code panel, memo stream, counters and route map from the
 // same events. Nothing is scripted or faked — the code excerpts are extracted
-// from lib/*.ts by scripts/promo/console/snippets.cjs.
+// from the codebase by scripts/promo/console/snippets.cjs (with drift checks).
 //
 //   /console?id=paper-avalanche&speed=2        auto-starts ~1 s after the hall is ready
 //   /console?id=…&speed=…&auto=0&intro=8000    recorder calls window.__aib.go()
@@ -16,12 +16,17 @@ import type { AgentId, CaseEvent } from "@/lib/types";
 import SNIPPETS from "./snippets.json";
 
 type Snip = { file: string; label: string; lines: string[] };
-type SnipKey = "identity" | "call" | "memo" | "tools" | "rules";
+type SnipKey = "redline" | "identity" | "model" | "call" | "memo" | "tools" | "conditions" | "noscript";
 const SNIPS = SNIPPETS as Record<SnipKey, Snip>;
-const ACT_SNIP: SnipKey[] = ["identity", "call", "memo", "rules"];
-const ACT2_ROTATION: SnipKey[] = ["memo", "tools"];
-const ROTATE_MS = 11000;
-const ACT_NAME = ["WRITE THE STAFF", "SEAT A VISITOR", "LET THE DESKS TALK", "WHAT THE VISITOR NEVER SAW"];
+// What the code panel shows in each act: a sequence of excerpts; `hold` ms after
+// one has fully popped in, the next one replaces it (looping when `loop`).
+const SEQ: { keys: SnipKey[]; hold: number; loop: boolean }[] = [
+  { keys: ["redline", "identity"], hold: 2600, loop: false },
+  { keys: ["model", "call"], hold: 1500, loop: false },
+  { keys: ["memo", "tools", "conditions"], hold: 6500, loop: true },
+  { keys: ["noscript"], hold: 0, loop: false },
+];
+const ACT_NAME = ["WRITE THE STAFF", "SEAT A VISITOR", "LET THE DESKS TALK", "NO SCRIPT"];
 
 type Channel = "peer" | "up" | "down";
 const CH_NAME: Record<Channel, string> = { peer: "PEER MEMO", up: "ESCALATION", down: "ASSIGNMENT" };
@@ -113,7 +118,7 @@ export default function ConsolePage() {
   const [events, setEvents] = useState<CaseEvent[]>([]);
   const [visitorAt, setVisitorAt] = useState<AgentId | null>(null);
   const [done, setDone] = useState(false);
-  const [codeKey, setCodeKey] = useState<SnipKey>("identity");
+  const [code, setCode] = useState<{ key: SnipKey; idx: number }>({ key: "redline", idx: 0 });
   const [shown, setShown] = useState(0);
   const [clock, setClock] = useState("00:00");
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -210,9 +215,9 @@ export default function ConsolePage() {
       const canvas = doc.querySelector("canvas");
       if (btn && canvas) {
         btn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-        // Pull the orbit in a little (hall wheel zoom: dist × 1.0016^deltaY, 30 → ≈21).
+        // Pull the orbit in a little (hall wheel zoom: dist × 1.0016^deltaY, 30 → ≈25).
         for (let i = 0; i < 2; i++) {
-          canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -110, bubbles: true, cancelable: true }));
+          canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -55, bubbles: true, cancelable: true }));
         }
         return;
       }
@@ -221,35 +226,35 @@ export default function ConsolePage() {
     setTimeout(tick, 600);
   }, []);
 
-  // ── which excerpt is on the code panel ──
+  // ── which excerpt is on the code panel: first of the act's sequence ──
   useEffect(() => {
-    setCodeKey(ACT_SNIP[act]);
+    setCode({ key: SEQ[act].keys[0], idx: 0 });
   }, [act]);
-  useEffect(() => {
-    if (act !== 2 || done) return;
-    let i = 0;
-    const iv = setInterval(() => {
-      i += 1;
-      setCodeKey(ACT2_ROTATION[i % ACT2_ROTATION.length]);
-    }, ROTATE_MS);
-    return () => clearInterval(iv);
-  }, [act, done]);
 
-  // ── code panel: lines pop in, one by one ──
+  // ── code panel: lines pop in one by one; then hold, then the next excerpt ──
   useEffect(() => {
     if (!began) return;
     setShown(0);
-    const lines = SNIPS[codeKey].lines;
+    const { keys, hold, loop } = SEQ[act];
+    const lines = SNIPS[code.key].lines;
     let i = 0;
     let t: ReturnType<typeof setTimeout>;
     const step = () => {
       i += 1;
       setShown(i);
-      if (i < lines.length) t = setTimeout(step, /^\s*\/\//.test(lines[i]) ? 210 : 55);
+      if (i < lines.length) {
+        t = setTimeout(step, /^\s*\/\//.test(lines[i]) ? 300 : 55);
+        return;
+      }
+      const next = code.idx + 1;
+      if (next < keys.length || loop) {
+        const idx = next % keys.length;
+        t = setTimeout(() => setCode({ key: keys[idx], idx }), hold);
+      }
     };
     t = setTimeout(step, 140);
     return () => clearTimeout(t);
-  }, [codeKey, began]);
+  }, [code, act, began]);
 
   useEffect(() => {
     const el = codeRef.current;
@@ -276,8 +281,10 @@ export default function ConsolePage() {
     const escal = events.filter((e) => e.type === "internal_memo" && channelOf(e) === "up").length;
     const docs = events.filter((e) => e.type === "document_issued").length;
     const windows = new Set(events.filter((e) => e.type === "user_message").map((e) => (e as { agentId: AgentId }).agentId)).size;
+    const replies = events.filter((e) => e.type === "agent_message").length;
     const closed = events.some((e) => e.type === "case_closed");
-    return { memos: memos.length, escal, docs, windows, closed };
+    const left = events.some((e) => e.type === "user_abandoned");
+    return { memos: memos.length, escal, docs, windows, replies, closed, left };
   }, [events, memos]);
 
   const edges = useMemo(() => {
@@ -313,7 +320,7 @@ export default function ConsolePage() {
     };
   }, [meta, began, act, stats.memos, events.length, done, go]);
 
-  const snip = SNIPS[codeKey];
+  const snip = SNIPS[code.key];
   const curve = (a: AgentId, b: AgentId) => {
     const p = POS[a];
     const q = POS[b];
@@ -332,13 +339,23 @@ export default function ConsolePage() {
     <main className={`console act${act}${done ? " done" : ""}`}>
       <header className="cs-top">
         <span>
-          <b>GOV.AI</b> // BUILD CONSOLE
+          <b>GOV.AI</b> // <span className="cs-url">govai.yueyao.design</span>
         </span>
         <span className="cs-matter">
           {meta ? <i>{meta.matter}</i> : <em>LOADING CASE FILE…</em>}
         </span>
         <span className="cs-clock">
-          <small>{done ? (stats.closed ? "CASE CLOSED" : "REPLAY END") : began ? ACT_NAME[act] : "STANDBY"}</small>
+          <small>
+            {done
+              ? stats.closed
+                ? "CASE CLOSED"
+                : stats.left
+                  ? "VISITOR LEFT"
+                  : "CASE NOT CLOSED"
+              : began
+                ? ACT_NAME[act]
+                : "STANDBY"}
+          </small>
           <b>T+{clock}</b>
         </span>
       </header>
@@ -351,7 +368,7 @@ export default function ConsolePage() {
         </div>
         <div className="cs-codebody" ref={codeRef}>
           {snip.lines.slice(0, shown).map((l, i) => (
-            <div key={`${codeKey}-${i}`} className={"cs-line" + (i === shown - 1 ? " cs-new" : "")}>
+            <div key={`${code.key}-${i}`} className={"cs-line" + (i === shown - 1 ? " cs-new" : "")}>
               <span className="cs-ln">{pad(i + 1)}</span>
               <span className="cs-lt">{tokens(l)}</span>
             </div>
@@ -446,9 +463,9 @@ export default function ConsolePage() {
         </div>
         <div className="cs-seen">
           <b>
-            <i>0</i> / {stats.memos}
+            <i>{stats.memos}</i> : {stats.replies}
           </b>
-          <span>MEMOS SHOWN TO THE VISITOR</span>
+          <span>MEMOS : REPLIES AT THE WINDOW</span>
         </div>
       </section>
 

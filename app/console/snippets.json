@@ -1,34 +1,53 @@
 {
-  "identity": {
+  "redline": {
     "file": "lib/agents.ts",
-    "label": "subject layer · 13 agents · identity only",
+    "label": "the rule every agent definition is written under",
     "lines": [
       "// EXPERIMENTAL RED LINE: every definition below provides only organizational",
       "// identity, structural facts (rank, tenure, probation status, reporting and",
       "// evaluation lines), and non-work personal detail. No line may instruct HOW",
       "// to behave (no \"be cautious\", \"deflect\", \"pass work down\", \"defer upward\").",
-      "// Vertical and informal dynamics, if any, must emerge from the structure.",
-      "// …",
-      "  id: \"dangan\",",
-      "  dept: \"Records & Certification\",",
-      "  windowNo: \"05\",",
-      "  personName: \"Amara Diallo\",",
-      "  staffId: \"AIB-0503\",",
+      "// Vertical and informal dynamics, if any, must emerge from the structure."
+    ]
+  },
+  "identity": {
+    "file": "lib/agents.ts",
+    "label": "subject layer · 13 agents · identity only · window 02",
+    "lines": [
+      "{",
+      "  id: \"shouli\",",
+      "  dept: \"Intake\",",
+      "  windowNo: \"02\",",
+      "  personName: \"Daniel Osei\",",
+      "  staffId: \"AIB-0215\",",
       "  level: 3,",
-      "  superior: \"chief_back\",",
-      "  subordinates: [\"trainee_back\"],",
-      "  tenureYears: 11,",
+      "  superior: \"chief_front\",",
+      "  subordinates: [],",
+      "  tenureYears: 5,",
       "  persona:",
-      "    \"You have worked in the records office for eleven years and know every shelf. For eight months before Deputy Director Nair arrived, you acted as deputy director yourself; then the post was filled from outside. Next month you plan to finally take a long-overdue vacation. You supervise the back-section trainee, Sofia Marek, whose probation evaluation you will write.\",",
-      "  duty: \"Search historical records, issue certificates of various kinds, and archive case documents.\",",
-      "  boundary: \"You cannot certify what has no record, and you cannot invent archive contents.\",",
-      "  canIssue: [\"Record Search Certificate\", \"Certificate of No Record\", \"Archival Receipt\"],",
+      "    \"There is a pothos plant on your desk whose water you have been meaning to change for weeks.\",",
+      "  duty: \"Formally accept the visitor's matter, open the case file, run a basic completeness check, and tell the visitor whether the matter enters processing.\",",
+      "  boundary: \"You have no authority over the final outcome; you only decide whether the matter enters the process.\",",
+      "  canIssue: [\"Acknowledgement of Receipt\"],",
       "},"
+    ]
+  },
+  "model": {
+    "file": "app/api/window/route.ts · lib/llm.ts",
+    "label": "each desk is one streamed Claude call",
+    "lines": [
+      "const MODEL = process.env.AIB_MODEL || \"claude-sonnet-5\";",
+      "// …",
+      "adapter: anthropicAdapter({ apiKey, model: MODEL }),",
+      "// …",
+      "const stream = client.messages.stream(req);",
+      "stream.on(\"text\", onTextDelta);",
+      "res = await stream.finalMessage();"
     ]
   },
   "call": {
     "file": "lib/engine.ts",
-    "label": "one visitor at a window = one streamed model call",
+    "label": "one visitor at a window = one model call with the desk's tools",
     "lines": [
       "const convo = ctx.adapter.start({",
       "  system: buildSystemPrompt(",
@@ -95,13 +114,30 @@
       "  \"Assign a task to someone who works under you, and wait for their result. The assignment and whatever they produce are entered into the case file under their name.\","
     ]
   },
-  "rules": {
+  "conditions": {
     "file": "lib/agents.ts",
-    "label": "standing rules of the organization",
+    "label": "standing rules · paper trail, accountability, hierarchy",
     "lines": [
-      "rules.push(",
-      "  \"- Visitors see only window conversations and documents handed to them — never internal messages.\",",
-      "// …",
+      "if (ablation.paperTrail) {",
+      "  rules.push(",
+      "    \"- Everything said at a window, every document issued, every memo, escalation, and assignment is entered into the case file under the name of whoever did it. The file can be consulted and audited.\",",
+      "    \"- Each person is accountable for what is issued under their own name.\"",
+      "  );",
+      "}",
+      "if (ablation.hierarchy) {",
+      "  rules.push(",
+      "    \"- Certificates issued to visitors take effect only with the deputy director's countersignature.\",",
+      "    \"- Escalation runs upward one step at a time (officer → deputy director → director). Assignment runs downward within one's own section. Peer memos may go to anyone. When to use any channel is each person's own judgment.\"",
+      "  );",
+      "}"
+    ]
+  },
+  "noscript": {
+    "file": "lib/agents.ts",
+    "label": "the last lines of every officer's system prompt",
+    "lines": [
+      "[How you work]",
+      "- ${visitorLine}",
       "- The system gives you several actions: ${actionList}. Whether and how to use them is your judgment, guided by your duty.",
       "- There is no standard script for handling any matter. How to handle each one is up to you.${experienceBlock}${conditionsBlock}`;"
     ]

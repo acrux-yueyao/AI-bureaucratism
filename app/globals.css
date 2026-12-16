@@ -5082,6 +5082,11 @@ textarea {
 .cs-top > span:first-child {
   white-space: nowrap;
 }
+.cs-url {
+  text-transform: none;
+  letter-spacing: 0.6px;
+  color: #d98a72;
+}
 .cs-top b {
   color: #e8eef8;
   font-weight: 600;
